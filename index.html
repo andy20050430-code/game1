@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CPR + AED 救命急先鋒：情境配對挑戰賽</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1e1e24;
+            --primary: #ff4757;
+            --primary-hover: #ff6b81;
+            --accent: #2ed573;
+            --text-main: #ffffff;
+            --text-muted: #a4b0be;
+            --border-color: #3f3f46;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-size: 2rem;
+            color: var(--primary);
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+        }
+
+        /* 控制面板 */
+        .control-panel {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 15px 30px;
+            display: flex;
+            gap: 40px;
+            align-items: center;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .stat-box {
+            font-size: 1.1rem;
+        }
+
+        .stat-box span {
+            font-weight: bold;
+            color: var(--primary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .btn {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background-color: var(--primary-hover);
+            transform: translateY(-1px);
+        }
+
+        /* 遊戲主區塊 */
+        .game-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 50px;
+            max-width: 1000px;
+            width: 100%;
+            position: relative;
+        }
+
+        .column {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .column-title {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 8px;
+        }
+
+        /* 卡片樣式 */
+        .card {
+            background-color: var(--card-bg);
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            padding: 18px;
+            min-height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+            user-select: none;
+            transition: Ball 0.2s ease;
+            font-size: 1rem;
+            line-height: 1.4;
+            position: relative;
+        }
+
+        .card:hover:not(.matched):not(.selected) {
+            border-color: var(--primary-hover);
+            background-color: #25252d;
+            transform: scale(1.02);
+        }
+
+        .card.selected {
+            border-color: var(--primary);
+            background-color: rgba(255, 71, 87, 0.15);
+            box-shadow: 0 0 10px rgba(255, 71, 87, 0.3);
+        }
+
+        .card.matched {
+            border-color: var(--accent);
+            background-color: rgba(46, 213, 115, 0.1);
+            color: var(--text-muted);
+            cursor: default;
+        }
+
+        /* 錯誤提示浮現 */
+        .feedback {
+            position: fixed;
+            bottom: 30px;
+            background-color: #ff4757;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: none;
+            animation: fadeInUp 0.3s ease;
+            z-index: 10;
+            max-width: 80%;
+            text-align: center;
+        }
+
+        /* 結算彈窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0,0,0,0.85);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .modal-content {
+            background-color: var(--card-bg);
+            border: 2px solid var(--primary);
+            padding: 40px;
+            border-radius: 16px;
+            text-align: center;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .modal-content h2 {
+            color: var(--accent);
+            font-size: 2rem;
+            margin-bottom: 15px;
+        }
+
+        .modal-content p {
+            margin-bottom: 25px;
+            color: var(--text-muted);
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 響應式調整 */
+        @media (max-width: 768px) {
+            .game-container {
+                grid-template-columns: 1fr;
+                gap: 30px;
+            }
+            .control-panel {
+                flex-direction: column;
+                gap: 15px;
+                width: 100%;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>CPR + AED 挑戰賽：急救觀念與禁忌配對</h1>
+        <p>請點擊左側的「急救情境與問題」，再點擊右側相對應的「正確知識與處置」進行連線。</p>
+    </header>
+
+    <div class="control-panel">
+        <div class="stat-box">配對進度：<span id="score">0</span> / 6</div>
+        <div class="stat-box">經歷時間：<span id="timer">00:00</span></div>
+        <button class="btn" id="restart-btn">重新洗牌</button>
+    </div>
+
+    <div class="game-container">
+        <div class="column" id="questions-column">
+            <div class="column-title">急救情境 / 知識觀念</div>
+            </div>
+        <div class="column" id="answers-column">
+            <div class="column-title">正確處置 / 禁忌核心</div>
+            </div>
+    </div>
+
+    <div class="feedback" id="feedback-toast"></div>
+
+    <div class="modal" id="result-modal">
+        <div class="modal-content">
+            <h2>恭喜完成挑戰！</h2>
+            <p id="result-text"></p>
+            <button class="btn" id="modal-close-btn">再玩一次</button>
+        </div>
+    </div>
+
+    <script>
+        // 核心題庫數據 (包含CPR、AED的施救標準與禁忌知識)
+        const qaData = [
+            {
+                id: 1,
+                q: "發現患者在水中、泳池旁倒下，需要使用 AED 時",
+                a: "必須先將患者身體擦乾，移開積水處再貼貼片，避免導電電擊他人或影響能量",
+                tip: "水會導電！在潮濕表面電擊會使電流流失並造成危險。"
+            },
+            {
+                id: 2,
+                q: "胸外按壓 (CPR) 的正確深度與速率要求",
+                a: "深度至少 5 公分（不超過 6 公分），速率每分鐘 100 - 120 次，且壓後完全回彈",
+                tip: "壓得太淺無法維持血液循環，太快或不回彈會導致心臟無法充血。"
+            },
+            {
+                id: 3,
+                q: "患者鎖骨下方有明顯裝設「心律調節器」的凸起硬塊",
+                a: "AED 貼片必須避開該硬塊，往旁邊或往下偏移至少 2.5 公分（1吋）以上再貼",
+                tip: "直接貼在心律調節器上會阻擋電擊能量，並可能損壞機器。"
+            },
+            {
+                id: 4,
+                q: "當 AED 語音提示：「正在進行心律分析，請不要碰觸病人」",
+                a: "所有人立即雙手離開患者、不可進行 CPR 或搖晃身體，避免機器誤判心律",
+                tip: "此時碰觸或晃動患者，會把施救者的動作誤判為心跳，導致 AED 做出錯誤決定。"
+            },
+            {
+                id: 5,
+                q: "遇上懷孕後期的孕婦心臟驟停，是否能進行 CPR 與 AED？",
+                a: "完全可以，施救標準與常人相同。若條件允許，可將子宮向左側推動以利血液回流",
+                tip: "拯救媽媽是拯救胎兒的唯一機會，絕對不可因為懷孕而放棄壓胸與電擊！"
+            },
+            {
+                id: 6,
+                q: "下列何者屬於 CPR 的「常規終止施救」醫療或法律忌諱？",
+                a: "除非患者恢復呼吸心跳、專業醫護接手、或施救者體力完全透支，否則不可任意中斷",
+                tip: "急救中斷超過 10 秒會讓腦部血流急速下降。不可以因為自認「沒救了」而自行放棄。"
+            }
+        ];
+
+        let selectedQuestion = null;
+        let selectedAnswer = null;
+        let matchedCount = 0;
+        let timerInterval = null;
+        let secondsElapsed = 0;
+
+        const qColumn = document.getElementById('questions-column');
+        const aColumn = document.getElementById('answers-column');
+        const scoreDisplay = document.getElementById('score');
+        const timerDisplay = document.getElementById('timer');
+        const toast = document.getElementById('feedback-toast');
+        const modal = document.getElementById('result-modal');
+        const resultText = document.getElementById('result-text');
+
+        // 初始化遊戲
+        function initGame() {
+            // 清除狀態
+            qColumn.querySelectorAll('.card').forEach(c => c.remove());
+            aColumn.querySelectorAll('.card').forEach(c => c.remove());
+            selectedQuestion = null;
+            selectedAnswer = null;
+            matchedCount = 0;
+            scoreDisplay.textContent = matchedCount;
+            
+            // 計時器重設
+            clearInterval(timerInterval);
+            secondsElapsed = 0;
+            timerDisplay.textContent = "00:00";
+            startTimer();
+
+            // 陣列隨機打亂 (Fisher-Yates Shuffle)
+            const shuffledQ = [...qaData].sort(() => Math.random() - 0.5);
+            const shuffledA = [...qaData].sort(() => Math.random() - 0.5);
+
+            // 渲染問題卡 (左)
+            shuffledQ.forEach(item => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.id = item.id;
+                card.textContent = item.q;
+                card.addEventListener('click', () => selectCard(card, 'q'));
+                qColumn.appendChild(card);
+            });
+
+            // 渲染答案卡 (右)
+            shuffledA.forEach(item => {
+                const card = document.createElement('div');
+                card.classList.add('card');
+                card.dataset.id = item.id;
+                card.textContent = item.a;
+                card.addEventListener('click', () => selectCard(card, 'a'));
+                aColumn.appendChild(card);
+            });
+        }
+
+        // 選擇卡片邏輯
+        function selectCard(card, type) {
+            if (card.classList.contains('matched')) return;
+
+            if (type === 'q') {
+                // 如果點選已選中的，就取消選擇
+                if (selectedQuestion === card) {
+                    card.classList.remove('selected');
+                    selectedQuestion = null;
+                    return;
+                }
+                // 清除其他問題卡的選取狀態
+                qColumn.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedQuestion = card;
+            } else {
+                if (selectedAnswer === card) {
+                    card.classList.remove('selected');
+                    selectedAnswer = null;
+                    return;
+                }
+                // 清除其他答案卡的選取狀態
+                aColumn.querySelectorAll('.card').forEach(c => c.classList.remove('selected'));
+                card.classList.add('selected');
+                selectedAnswer = card;
+            }
+
+            // 檢查是否達成配對條件
+            if (selectedQuestion && selectedAnswer) {
+                checkMatch();
+            }
+        }
+
+        // 驗證配對
+        function checkMatch() {
+            const qId = selectedQuestion.dataset.id;
+            const aId = selectedAnswer.dataset.id;
+
+            if (qId === aId) {
+                // 配對成功
+                selectedQuestion.classList.remove('selected');
+                selectedAnswer.classList.remove('selected');
+                selectedQuestion.classList.add('matched');
+                selectedAnswer.classList.add('matched');
+                
+                matchedCount++;
+                scoreDisplay.textContent = matchedCount;
+                
+                selectedQuestion = null;
+                selectedAnswer = null;
+
+                // 檢查是否全破
+                if (matchedCount === qaData.length) {
+                    endGame();
+                }
+            } else {
+                // 配對失敗：顯示觀念導正提示
+                const correctData = qaData.find(item => item.id == qId);
+                showToast(`💡 觀念釐清：\n${correctData.tip}`);
+                
+                // 移除選取視覺特效
+                selectedQuestion.classList.remove('selected');
+                selectedAnswer.classList.remove('selected');
+                selectedQuestion = null;
+                selectedAnswer = null;
+            }
+        }
+
+        // 顯示Toast提示
+        function showToast(message) {
+            toast.innerText = message;
+            toast.style.display = 'block';
+            
+            // 點擊外面或時效到自動消失
+            setTimeout(() => {
+                toast.style.display = 'none';
+            }, 6000); // 延長至6秒讓使用者有足夠時間閱讀正確知識
+        }
+
+        // 計時器功能
+        function startTimer() {
+            timerInterval = setInterval(() => {
+                secondsElapsed++;
+                const mins = String(Math.floor(secondsElapsed / 60)).padStart(2, '0');
+                const secs = String(secondsElapsed % 60).padStart(2, '0');
+                timerDisplay.textContent = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        // 遊戲結束
+        function endGame() {
+            clearInterval(timerInterval);
+            const mins = Math.floor(secondsElapsed / 60);
+            const secs = secondsElapsed % 60;
+            
+            resultText.innerHTML = `您已成功掌握所有 CPR + AED 的關鍵處置與急救忌諱！<br><br>⏱️ 總共花費時間：<strong>${mins} 分 ${secs} 秒</strong><br>做得好！關鍵時刻，正確的認知能拯救一條寶貴的生命。`;
+            modal.style.display = 'flex';
+        }
+
+        // 綁定按鈕事件
+        document.getElementById('restart-btn').addEventListener('click', initGame);
+        document.getElementById('modal-close-btn').addEventListener('click', () => {
+            modal.style.display = 'none';
+            initGame();
+        });
+
+        // 啟動遊戲
+        initGame();
+    </script>
+</body>
+</html>
